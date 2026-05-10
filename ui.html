@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tap Check</title>
+<style>
+  /* ── Reset & Base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0f1117;
+    --surface:   #181c27;
+    --surface2:  #1f2436;
+    --border:    #2a3050;
+    --text:      #e8ecf4;
+    --muted:     #7a84a0;
+    --accent:    #4f7cff;
+    --pass:      #2dcc74;
+    --warn:      #ffbf00;
+    --fail:      #f04545;
+    --pass-bg:   rgba(45,204,116,.12);
+    --warn-bg:   rgba(255,191,0,.12);
+    --fail-bg:   rgba(240,69,69,.12);
+    --radius:    8px;
+    --font:      'DM Mono', 'Fira Mono', 'Courier New', monospace;
+    --sans:      'DM Sans', 'Segoe UI', sans-serif;
+  }
+
+  html, body {
+    font-family: var(--sans);
+    font-size: 12px;
+    background: var(--bg);
+    color: var(--text);
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* ── Layout ── */
+  .plugin-wrap {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── Header ── */
+  .header {
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .logo-icon {
+    width: 24px;
+    height: 24px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+  }
+
+  .logo-title {
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text);
+  }
+
+  .logo-sub {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-family: var(--font);
+  }
+
+  .controls-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* ── Platform Toggle ── */
+  .platform-toggle {
+    display: flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2px;
+    flex-shrink: 0;
+  }
+
+  .platform-btn {
+    padding: 5px 12px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+  }
+
+  .platform-btn.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* ── Heatmap Toggle ── */
+  .heatmap-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .heatmap-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--font);
+  }
+
+  .toggle-switch {
+    width: 32px;
+    height: 18px;
+    background: var(--border);
+    border-radius: 9px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+    border: none;
+    flex-shrink: 0;
+  }
+
+  .toggle-switch.on {
+    background: var(--accent);
+  }
+
+  .toggle-knob {
+    width: 12px;
+    height: 12px;
+    background: #fff;
+    border-radius: 50%;
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    transition: transform 0.2s;
+    pointer-events: none;
+  }
+
+  .toggle-switch.on .toggle-knob {
+    transform: translateX(14px);
+  }
+
+  /* ── Scan Button ── */
+  .scan-btn {
+    width: 100%;
+    padding: 9px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    margin-top: 10px;
+  }
+
+  .scan-btn:hover { opacity: 0.9; }
+  .scan-btn:active { transform: scale(0.98); }
+  .scan-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── Score Panel ── */
+  .score-panel {
+    padding: 12px 16px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    display: none;
+  }
+
+  .score-panel.visible { display: block; }
+
+  .score-main {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .score-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--font);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .score-value {
+    font-size: 22px;
+    font-weight: 700;
+    font-family: var(--font);
+    color: var(--text);
+  }
+
+  .score-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--pass);
+    transition: width 0.4s ease;
+  }
+
+  .score-counts {
+    display: flex;
+    gap: 12px;
+  }
+
+  .count-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-family: var(--font);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .count-chip.pass { background: var(--pass-bg); color: var(--pass); }
+  .count-chip.warn { background: var(--warn-bg); color: var(--warn); }
+  .count-chip.fail { background: var(--fail-bg); color: var(--fail); }
+
+  .count-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .count-chip.pass .count-dot { background: var(--pass); }
+  .count-chip.warn .count-dot { background: var(--warn); }
+  .count-chip.fail .count-dot { background: var(--fail); }
+
+  /* ── Results ── */
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px 6px;
+    flex-shrink: 0;
+  }
+
+  .results-title {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: var(--font);
+  }
+
+  .clear-btn {
+    font-size: 10px;
+    color: var(--muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: var(--font);
+    letter-spacing: 0.04em;
+    padding: 2px 4px;
+    border-radius: 3px;
+    transition: color 0.15s;
+  }
+  .clear-btn:hover { color: var(--text); }
+
+  .results-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 12px 16px;
+  }
+
+  .results-list::-webkit-scrollbar { width: 4px; }
+  .results-list::-webkit-scrollbar-track { background: transparent; }
+  .results-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── Result Row ── */
+  .result-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    transition: border-color 0.15s;
+  }
+
+  .result-row:hover { border-color: rgba(79,124,255,.4); }
+
+  .result-row.pass  { border-left: 3px solid var(--pass); }
+  .result-row.warn  { border-left: 3px solid var(--warn); }
+  .result-row.fail  { border-left: 3px solid var(--fail); }
+
+  .row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+
+  .row-name {
+    font-size: 12px;
+    color: var(--text);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+  }
+
+  .row-size {
+    font-family: var(--font);
+    font-size: 11px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .status-badge {
+    font-family: var(--font);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    padding: 2px 7px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .status-badge.pass { background: var(--pass-bg); color: var(--pass); }
+  .status-badge.warn { background: var(--warn-bg); color: var(--warn); }
+  .status-badge.fail { background: var(--fail-bg); color: var(--fail); }
+
+  .row-rec {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    line-height: 1.4;
+  }
+
+  .row-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .action-btn {
+    flex: 1;
+    padding: 5px 8px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-family: var(--font);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .action-btn:hover {
+    background: var(--border);
+    color: var(--text);
+    border-color: rgba(79,124,255,.5);
+  }
+
+  .action-btn.highlight-btn:hover {
+    border-color: currentColor;
+  }
+
+  .action-btn.highlight-btn.pass { color: var(--pass); }
+  .action-btn.highlight-btn.warn { color: var(--warn); }
+  .action-btn.highlight-btn.fail { color: var(--fail); }
+
+  /* ── Empty / Error States ── */
+  .state-msg {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.7;
+  }
+
+  .state-msg .icon {
+    font-size: 28px;
+    margin-bottom: 10px;
+    display: block;
+    opacity: 0.5;
+  }
+
+  .state-msg.error { color: var(--fail); }
+  .state-msg.error .icon { opacity: 0.8; }
+
+  /* ── Filter Tabs ── */
+  .filter-row {
+    display: flex;
+    gap: 4px;
+    padding: 0 16px 8px;
+    flex-shrink: 0;
+  }
+
+  .filter-tab {
+    padding: 3px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font);
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.04em;
+  }
+
+  .filter-tab.active {
+    border-color: var(--accent);
+    background: rgba(79,124,255,.12);
+    color: var(--accent);
+  }
+
+  /* ── Scanning indicator ── */
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .scanning .scan-btn::before {
+    content: "";
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border: 2px solid rgba(255,255,255,.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    margin-right: 6px;
+    animation: spin 0.6s linear infinite;
+    vertical-align: middle;
+  }
+</style>
+</head>
+<body>
+<div class="plugin-wrap" id="app">
+
+  <!-- ── Header ── -->
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">
+        <div class="logo-icon">👆</div>
+        <div>
+          <div class="logo-title">TapCheck</div>
+          <div class="logo-sub">Touch Target Validator</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <!-- Platform Toggle -->
+      <div class="platform-toggle" role="group" aria-label="Platform">
+        <button class="platform-btn active" data-platform="android" onclick="setPlatform('android')">
+          Android <span style="opacity:.6">48px</span>
+        </button>
+        <button class="platform-btn" data-platform="ios" onclick="setPlatform('ios')">
+          iOS <span style="opacity:.6">44px</span>
+        </button>
+      </div>
+
+      <!-- Heatmap Toggle -->
+      <div class="heatmap-row">
+        <span class="heatmap-label">Heatmap</span>
+        <button class="toggle-switch" id="heatmapToggle" onclick="toggleHeatmap()" aria-label="Toggle Heatmap">
+          <div class="toggle-knob"></div>
+        </button>
+      </div>
+    </div>
+
+    <button class="scan-btn" id="scanBtn" onclick="startScan()">⌕ Scan Selection</button>
+  </div>
+
+  <!-- ── Score Panel ── -->
+  <div class="score-panel" id="scorePanel">
+    <div class="score-main">
+      <span class="score-label">Accessibility Score</span>
+      <span class="score-value" id="scoreValue">—</span>
+    </div>
+    <div class="score-bar">
+      <div class="score-bar-fill" id="scoreBarFill" style="width:0%"></div>
+    </div>
+    <div class="score-counts">
+      <div class="count-chip pass"><div class="count-dot"></div><span id="passCount">0</span> Pass</div>
+      <div class="count-chip warn"><div class="count-dot"></div><span id="warnCount">0</span> Warn</div>
+      <div class="count-chip fail"><div class="count-dot"></div><span id="failCount">0</span> Fail</div>
+    </div>
+  </div>
+
+  <!-- ── Results Header & Filters ── -->
+  <div id="resultsHeaderWrap" style="display:none">
+    <div class="results-header">
+      <span class="results-title" id="resultsTitle">Results</span>
+      <button class="clear-btn" onclick="clearOverlays()">Clear Overlays</button>
+    </div>
+    <div class="filter-row">
+      <button class="filter-tab active" data-filter="all" onclick="setFilter('all')">All</button>
+      <button class="filter-tab" data-filter="PASS" onclick="setFilter('PASS')">Pass</button>
+      <button class="filter-tab" data-filter="WARNING" onclick="setFilter('WARNING')">Warning</button>
+      <button class="filter-tab" data-filter="FAIL" onclick="setFilter('FAIL')">Fail</button>
+    </div>
+  </div>
+
+  <!-- ── Results List ── -->
+  <div class="results-list" id="resultsList">
+    <div class="state-msg">
+      <span class="icon">🎯</span>
+      Select frames or components in Figma,<br>then click <strong>Scan Selection</strong>.
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────────────
+  let platform = "android";
+  let heatmapOn = false;
+  let allResults = [];
+  let activeFilter = "all";
+
+  // ── Platform ───────────────────────────────────────────────────────────────
+  function setPlatform(p) {
+    platform = p;
+    document.querySelectorAll(".platform-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.platform === p);
+    });
+  }
+
+  // ── Heatmap ────────────────────────────────────────────────────────────────
+  function toggleHeatmap() {
+    heatmapOn = !heatmapOn;
+    document.getElementById("heatmapToggle").classList.toggle("on", heatmapOn);
+  }
+
+  // ── Scan ───────────────────────────────────────────────────────────────────
+  function startScan() {
+    const btn = document.getElementById("scanBtn");
+    btn.disabled = true;
+    btn.textContent = "Scanning…";
+    document.getElementById("app").classList.add("scanning");
+
+    parent.postMessage({
+      pluginMessage: { type: "scan", platform, heatmap: heatmapOn }
+    }, "*");
+  }
+
+  // ── Filter ─────────────────────────────────────────────────────────────────
+  function setFilter(f) {
+    activeFilter = f;
+    document.querySelectorAll(".filter-tab").forEach(t => {
+      t.classList.toggle("active", t.dataset.filter === f);
+    });
+    renderResults();
+  }
+
+  // ── Render ─────────────────────────────────────────────────────────────────
+  function renderResults() {
+    const list = document.getElementById("resultsList");
+    const filtered = activeFilter === "all"
+      ? allResults
+      : allResults.filter(r => r.status === activeFilter);
+
+    if (filtered.length === 0) {
+      list.innerHTML = `<div class="state-msg"><span class="icon">✓</span>No issues found for this filter.</div>`;
+      return;
+    }
+
+    // Build HTML using safe data-index attributes — never embed raw IDs in onclick
+    list.innerHTML = filtered.map((r, i) => {
+      const cls = r.status === "PASS" ? "pass" : r.status === "WARNING" ? "warn" : "fail";
+      const badge = r.status === "PASS" ? "PASS" : r.status === "WARNING" ? "WARN" : "FAIL";
+      const safeName = escHtml(r.name);
+      const safeRec  = escHtml(r.recommendation);
+      return `
+        <div class="result-row ${cls}">
+          <div class="row-top">
+            <span class="row-name" title="${safeName}">${safeName}</span>
+            <span class="row-size">${r.width}×${r.height}</span>
+            <span class="status-badge ${cls}">${badge}</span>
+          </div>
+          <div class="row-rec">${safeRec}</div>
+          <div class="row-actions">
+            <button class="action-btn show-btn" data-index="${i}">⌖ Show Layer</button>
+            <button class="action-btn highlight-btn ${cls}" data-index="${i}">◈ Highlight</button>
+          </div>
+        </div>`;
+    }).join("");
+
+    // Attach events via addEventListener so IDs never touch HTML attributes
+    list.querySelectorAll(".show-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const r = filtered[parseInt(btn.dataset.index)];
+        if (r) showLayer(r.id);
+      });
+    });
+
+    list.querySelectorAll(".highlight-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const r = filtered[parseInt(btn.dataset.index)];
+        if (r) highlightLayer(r.id, r.status);
+      });
+    });
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  // ── Actions ────────────────────────────────────────────────────────────────
+  function showLayer(id) {
+    parent.postMessage({ pluginMessage: { type: "show-layer", id } }, "*");
+  }
+
+  function highlightLayer(id, status) {
+    parent.postMessage({ pluginMessage: { type: "highlight", id, status } }, "*");
+  }
+
+  function clearOverlays() {
+    parent.postMessage({ pluginMessage: { type: "clear-overlays" } }, "*");
+  }
+
+  // ── Score ──────────────────────────────────────────────────────────────────
+  function updateScore(results) {
+    const total = results.length;
+    const pass  = results.filter(r => r.status === "PASS").length;
+    const warn  = results.filter(r => r.status === "WARNING").length;
+    const fail  = results.filter(r => r.status === "FAIL").length;
+    const score = total > 0 ? Math.round((pass / total) * 100) : 0;
+
+    document.getElementById("scoreValue").textContent = `${score}%`;
+    document.getElementById("scoreBarFill").style.width = `${score}%`;
+    document.getElementById("passCount").textContent = pass;
+    document.getElementById("warnCount").textContent = warn;
+    document.getElementById("failCount").textContent = fail;
+
+    const fill = document.getElementById("scoreBarFill");
+    fill.style.background = score >= 80 ? "var(--pass)" : score >= 50 ? "var(--warn)" : "var(--fail)";
+  }
+
+  // ── Message Handler ────────────────────────────────────────────────────────
+  window.onmessage = (event) => {
+    const msg = event.data.pluginMessage;
+    if (!msg) return;
+
+    const btn = document.getElementById("scanBtn");
+    btn.disabled = false;
+    btn.textContent = "⌕ Scan Selection";
+    document.getElementById("app").classList.remove("scanning");
+
+    if (msg.type === "error") {
+      document.getElementById("resultsList").innerHTML =
+        `<div class="state-msg error"><span class="icon">⚠</span>${escHtml(msg.message)}</div>`;
+      document.getElementById("scorePanel").classList.remove("visible");
+      document.getElementById("resultsHeaderWrap").style.display = "none";
+      return;
+    }
+
+    if (msg.type === "results") {
+      allResults = msg.results;
+      const total = allResults.length;
+
+      document.getElementById("scorePanel").classList.toggle("visible", total > 0);
+      document.getElementById("resultsHeaderWrap").style.display = total > 0 ? "block" : "none";
+
+      if (total === 0) {
+        document.getElementById("resultsList").innerHTML =
+          `<div class="state-msg"><span class="icon">🔍</span>No interactive layers found in selection.<br><small style="opacity:.6">Check layer names include button, toggle, chip, etc.</small></div>`;
+        return;
+      }
+
+      document.getElementById("resultsTitle").textContent = `${total} layer${total !== 1 ? "s" : ""} found`;
+      updateScore(allResults);
+      renderResults();
+    }
+  };
+</script>
+</body>
+</html>
